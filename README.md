@@ -1,14 +1,18 @@
 # magpie-plugin-agnes
 
-复刻 magpie 社区版 Agnes AI 插件（v0.1.14，源仓库
-`HPygmalion/magpie-plugin-agnes` 已 404）并加上生图生视频模型。
-自写实现，只参考公开协议事实，未复制任何现有插件代码。
+对话部分按 magpie 社区版 Agnes AI 插件（v0.1.14，源仓库
+`HPygmalion/magpie-plugin-agnes` 已 404）：浏览器登录国际版、
+动态发现文本模型、用量显示、中国站 `agnes-cn` API Key。
+生图生视频部分按 `yukiryo/magpie-plugin-agnes` 的公开记录校准
+（模型别名、接口路径、Flash 约束）。自写实现，只参考公开协议
+事实，未复制任何现有插件代码。图标为自绘 A 字标记
+（`icon.svg`，package.json magpie 元数据与 auth 钩子均引用）。
 
 ## 与原版的差异
 
 - **新增生图模型** `gpt-image-agnes-2.0-flash` / `2.1-flash` /
-  `2.5-flash`（选择器别名，请求时还原 `agnes-image-*`），走
-  `/v1/images/generations` 与 `/v1/images/edits`；JSON 请求的参考图
+  `2.5-flash`（选择器别名，请求时还原 `agnes-image-*`），生成与编辑统一走 `/v1/images/generations`
+  （宿主的 `/images/edits` 请求会改道至此）；JSON 请求的参考图
   与 `response_format` 按公开记录补进 `extra_body`，multipart 原样
   透传（模型名别名在 multipart 里不改写）。
 - **新增生视频模型** `agnes-video-2.5` / `agnes-video-2.5-flash`
@@ -29,8 +33,8 @@
 
 ## 模型
 
-- 文本：默认 `agnes-2.5-flash` / `agnes-2.0-flash` /
-  `agnes-1.5-flash`，`provider.models` 会 `GET /v1/models` 动态
+- 文本：默认 `agnes-3.0-flash` / `agnes-2.5-flash` /
+  `agnes-2.5-pro-beta`，`provider.models` 会 `GET /v1/models` 动态
   发现并合并（生图/视频型号不进文本列表），失败回退默认列表。
 - 端点：国际版 `https://apihub.agnes-ai.com/v1`（官方公开目录）。
   中国站 API 域名无公开确认值，默认同国际版端点，可用插件选项

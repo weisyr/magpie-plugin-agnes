@@ -20,13 +20,15 @@ const PROVIDER_ID = "agnes"
 const CN_PROVIDER_ID = "agnes-cn"
 const API_BASE = "https://apihub.agnes-ai.com/v1"
 const PLATFORM_URL = "https://platform.agnes-ai.com/"
+// 自绘 A 字标记（与 icon.svg 同图），auth 钩子 icon 供宿主显示。
+const ICON = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23111827%22%2F%3E%3Cpath%20d%3D%22M32%2012%20L50%2052%20H41%20L32%2030%20L23%2052%20H14%20Z%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2225%22%20y%3D%2242%22%20width%3D%2214%22%20height%3D%224%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E"
 
 // 默认文本模型（公开目录已知型号；provider.models 会动态发现并合并，
 // 发现失败时回退此列表。型号可用性以账号为准，待真机验证）。
 const TEXT_MODELS = {
+  "agnes-3.0-flash": { name: "Agnes 3.0 Flash", context: 512000, output: 65536 },
   "agnes-2.5-flash": { name: "Agnes 2.5 Flash", context: 512000, output: 65536 },
-  "agnes-2.0-flash": { name: "Agnes 2.0 Flash", context: 256000, output: 65536 },
-  "agnes-1.5-flash": { name: "Agnes 1.5 Flash", context: 256000, output: 65536 },
+  "agnes-2.5-pro-beta": { name: "Agnes 2.5 Pro Beta", context: 512000, output: 65536 },
 }
 
 // 生图模型：选择器别名 gpt-image-agnes-*，实际请求还原 agnes-image-*
@@ -219,12 +221,20 @@ function makeFetch({ cred, fetchImpl }) {
             parsed.extra_body.response_format = parsed.response_format
           }
         }
+        // 生视频 Flash 约束（公开记录）：720P、4-12 秒，超限钳制。
+        if (/\/videos$/.test(path) && parsed?.model === "agnes-video-2.5-flash") {
+          const d = Number(parsed.duration ?? parsed.seconds)
+          if (Number.isFinite(d)) parsed.duration = Math.min(12, Math.max(4, d))
+          if (parsed.resolution) parsed.resolution = "720p"
+          if (parsed.size) parsed.size = "1280x720"
+        }
         body = JSON.stringify(parsed)
       } catch {}
     }
     // multipart 生图编辑：原样透传，只换鉴权头（模型名别名在
     // multipart 里无法安全改写，宿主传 agnes-image-* 时无此问题）。
-    const target = `${cred.base}${path.replace(/^.*\/v1(?=\/)/, "")}${url.search}`
+    const upstreamPath = path.replace(/^.*\/v1(?=\/)/, "").replace(/\/images\/edits$/, "/images/generations")
+    const target = `${cred.base}${upstreamPath}${url.search}`
     const res = await fetchImpl(target, { ...init, headers, body })
 
     // 生视频创建：把上游 video_id 编进返回的任务 id。
@@ -291,6 +301,7 @@ export const AgnesPlugin = async (ctx) => {
     },
     auth: {
       provider: PROVIDER_ID,
+      icon: ICON,
       methods: [
         {
           type: "oauth",
@@ -406,6 +417,7 @@ export const AgnesPlugin = async (ctx) => {
 export default AgnesPlugin
 
 export const _internal = {
+  ICON,
   TEXT_MODELS,
   IMAGE_MODELS,
   VIDEO_MODELS,
